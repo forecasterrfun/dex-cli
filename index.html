@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <meta name="theme-color" content="#0d0305" />
+  <title>forecasterr — Powering Ethereum Infrastructure</title>
+  <meta name="description" content="forecasterr is an open-source toolset that simplifies setup and management of Ethereum & Gnosis nodes through a graphical interface. Solo stake, run DVT, and host your own RPC — without the command line." />
+
+  <!-- Favicons -->
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon.png" />
+  <link rel="icon" type="image/x-icon" href="favicon.ico" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+
+  <!-- Open Graph -->
+  <meta property="og:title" content="forecasterr — Powering Ethereum Infrastructure" />
+  <meta property="og:description" content="Open-source toolset for running Ethereum & Gnosis nodes through a clean GUI. Solo staking, DVT, and self-sovereign RPC." />
+  <meta property="og:image" content="icon-512.png" />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <!-- Fonts: distinctive pairing -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Manrope:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind (CDN for zero-build deploy) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Syne', 'sans-serif'],
+            body: ['Manrope', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            ink: '#0d0305',
+            surface: '#1a070a',
+            surface2: '#220a0e',
+            line: '#3a1319',
+            rose: {
+              deep: '#6b0f1a',
+              DEFAULT: '#c41e3a',
+              glow: '#ff4d5a',
+              soft: '#ff8a95',
+            },
+            cream: '#f5e8e1',
+            muted: '#8a5c60',
+          },
+          boxShadow: {
+            glow: '0 0 40px rgba(255, 77, 90, 0.35)',
+            glowSm: '0 0 18px rgba(255, 77, 90, 0.35)',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    :root {
+      --ink: #0d0305;
+      --surface: #1a070a;
+      --rose-glow: #ff4d5a;
+      --rose: #c41e3a;
+      --cream: #f5e8e1;
+    }
+    html, body { background: var(--ink); color: var(--cream); }
+    body { font-family: 'Manrope', sans-serif; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+    ::selection { background: var(--rose-glow); color: var(--ink); }
+
+    /* Animated grid background */
+    .grid-bg {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      background:
+        radial-gradient(ellipse at 20% 10%, rgba(196, 30, 58, 0.35), transparent 55%),
+        radial-gradient(ellipse at 80% 90%, rgba(107, 15, 26, 0.55), transparent 60%),
+        linear-gradient(180deg, #140406 0%, #0d0305 50%, #0a0203 100%);
+    }
+    .grid-bg::before {
+      content: ''; position: absolute; inset: 0;
+      background-image:
+        linear-gradient(rgba(255, 77, 90, 0.08) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 77, 90, 0.08) 1px, transparent 1px);
+      background-size: 56px 56px;
+      mask-image: radial-gradient(ellipse at center, black 40%, transparent 85%);
+      -webkit-mask-image: radial-gradient(ellipse at center, black 40%, transparent 85%);
+      animation: gridDrift 40s linear infinite;
+    }
+    .grid-bg::after {
+      content: ''; position: absolute; inset: 0;
+      background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(255,77,90,0.015) 2px, rgba(255,77,90,0.015) 3px);
+      pointer-events: none;
+    }
+    @keyframes gridDrift {
+      0% { background-position: 0 0, 0 0; }
+      100% { background-position: 56px 56px, 56px 56px; }
+    }
+
+    /* Floating nodes */
+    .node {
+      position: absolute; width: 6px; height: 6px; border-radius: 50%;
+      background: var(--rose-glow);
+      box-shadow: 0 0 12px var(--rose-glow), 0 0 24px var(--rose-glow);
+      animation: floatNode 12s ease-in-out infinite;
+    }
+    @keyframes floatNode {
+      0%, 100% { transform: translate(0,0); opacity: 0.4; }
+      50% { transform: translate(30px,-20px); opacity: 1; }
+    }
+
+    /* Glow text */
+    .glow-text {
+      text-shadow:
+        0 0 20px rgba(255, 77, 90, 0.65),
+        0 0 40px rgba(255, 77, 90, 0.35),
+        0 0 80px rgba(196, 30, 58, 0.25);
+    }
+
+    /* Glitch shimmer on hero */
+    .shimmer {
+      background: linear-gradient(90deg, #ff8a95 0%, #ff4d5a 40%, #ffb3b3 50%, #ff4d5a 60%, #c41e3a 100%);
+      background-size: 200% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: shimmer 6s ease-in-out infinite;
+    }
+    @keyframes shimmer {
+      0%, 100% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+    }
+
+    /* Button glow pulse */
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 18px rgba(255, 77, 90, 0.35); }
+      50% { box-shadow: 0 0 30px rgba(255, 77, 90, 0.6); }
+    }
+    .pulse-glow { animation: pulseGlow 2.8s ease-in-out infinite; }
+
+    /* Scanline on terminal */
+    .terminal { position: relative; }
+    .terminal::after {
+      content: ''; position: absolute; inset: 0; pointer-events: none;
+      background: repeating-linear-gradient(0deg, transparent 0, transparent 2px, rgba(0,0,0,0.15) 3px, transparent 4px);
+      border-radius: inherit;
+    }
+
+    /* Reveal on load */
+    .reveal { opacity: 0; transform: translateY(14px); animation: reveal 0.9s ease-out forwards; }
+    @keyframes reveal { to { opacity: 1; transform: translateY(0); } }
+
+    /* Card hover */
+    .card-hover { transition: transform 0.4s cubic-bezier(.2,.8,.2,1), border-color 0.4s, box-shadow 0.4s; }
+    .card-hover:hover { transform: translateY(-4px); border-color: rgba(255,77,90,0.55); box-shadow: 0 12px 40px rgba(196,30,58,0.25); }
+
+    /* Marquee */
+    .marquee { display: flex; animation: marquee 40s linear infinite; }
+    @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+    /* Diagonal divider */
+    .slash { background: linear-gradient(90deg, transparent, rgba(255,77,90,0.4), transparent); height: 1px; }
+
+    /* Hide scrollbar in demo terminal */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Typing caret */
+    .caret::after { content: '▋'; color: var(--rose-glow); animation: blink 1s steps(2) infinite; margin-left: 2px; }
+    @keyframes blink { 50% { opacity: 0; } }
+
+    /* Mobile sticky header adjust */
+    @media (max-width: 768px) {
+      .hero-title { font-size: clamp(3rem, 14vw, 6rem) !important; }
+    }
+  </style>
+
+  <!-- React + Babel (CDN, no build needed) -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body>
+  <div class="grid-bg"></div>
+  <div id="root" class="relative z-10"></div>
+
+  <script type="text/babel" data-presets="react">
+    const { useState, useEffect, useRef, useMemo } = React;
+
+    // =========================
+    // Logo component (inline SVG from provided artwork)
+    // =========================
+    const Logo = ({ size = 40, glow = true }) => (
+      <div className="relative inline-flex items-center justify-center" style={{ width: size, height: size }}>
+        <div className="absolute inset-0 rounded-[10px] bg-gradient-to-br from-rose to-rose-deep"></div>
+        <svg viewBox="0 0 100 100" style={{ width: size, height: size }} className="relative">
+          <defs>
+            <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#e8232f" />
+              <stop offset="100%" stopColor="#8a0f18" />
+            </linearGradient>
+          </defs>
+          <rect x="0" y="0" width="100" height="100" rx="18" fill="url(#lg)"/>
+          <path d="M22 50 A28 28 0 0 1 78 50 L78 68 L66 68 L66 60 A16 16 0 0 0 34 60 L34 68 L22 68 Z" fill="#f8ece6"/>
+          <circle cx="50" cy="62" r="14" fill="#f8ece6"/>
+          <circle cx="50" cy="62" r="9" fill="url(#lg)"/>
+        </svg>
+        {glow && <div className="absolute inset-0 rounded-[10px] shadow-glow pointer-events-none"></div>}
+      </div>
+    );
+
+    // =========================
+    // Icons
+    // =========================
+    const XIcon = ({ size = 16 }) => (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+    );
+    const GitHubIcon = ({ size = 16 }) => (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5C5.37.5 0 5.87 0 12.5c0 5.3 3.44 9.79 8.21 11.38.6.11.82-.26.82-.58 0-.29-.01-1.05-.02-2.06-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.09-.74.08-.73.08-.73 1.21.09 1.84 1.24 1.84 1.24 1.07 1.84 2.82 1.31 3.51 1 .11-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.17 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.65.24 2.87.12 3.17.77.84 1.24 1.91 1.24 3.22 0 4.61-2.8 5.62-5.48 5.92.43.37.82 1.1.82 2.22 0 1.6-.01 2.89-.01 3.28 0 .32.22.7.83.58A12 12 0 0 0 24 12.5C24 5.87 18.63.5 12 .5z"/></svg>
+    );
+    const CoinIcon = ({ size = 16 }) => (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="9"/><path d="M9 9h4.5a2 2 0 0 1 0 4H9m0 0h5a2 2 0 0 1 0 4H9m3-10v12"/></svg>
+    );
+    const WalletIcon = ({ size = 16 }) => (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/><path d="M16 3H4a2 2 0 0 0-2 2"/><circle cx="17" cy="13.5" r="1.5" fill="currentColor"/></svg>
+    );
+    const MenuIcon = ({ size = 24 }) => (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+    );
+    const CloseIcon = ({ size = 24 }) => (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+    );
+    const ArrowIcon = ({ size = 14 }) => (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+    );
+
+    // =========================
+    // Floating nodes background
+    // =========================
+    const FloatingNodes = () => {
+      const nodes = useMemo(() =>
+        Array.from({ length: 14 }, (_, i) => ({
+          id: i,
+          left: Math.random() * 100,
+          top: Math.random() * 100,
+          delay: Math.random() * 12,
+          duration: 10 + Math.random() * 10,
+        })), []);
+      return (
+        <div className="fixed inset-0 z-0 pointer-events-none">
+          {nodes.map(n => (
+            <div
+              key={n.id}
+              className="node"
+              style={{
+                left: `${n.left}%`,
+                top: `${n.top}%`,
+                animationDelay: `${n.delay}s`,
+                animationDuration: `${n.duration}s`,
+              }}
+            />
+          ))}
+        </div>
+      );
+    };
+
+    // =========================
+    // Wallet connect (Solana / Phantom)
+    // =========================
+    const useSolanaWallet = () => {
+      const [address, setAddress] = useState(null);
+      const [connecting, setConnecting] = useState(false);
+      const [error, setError] = useState(null);
+
+      const connect = async () => {
+        setError(null);
+        const provider = window?.solana;
+        if (!provider || !provider.isPhantom) {
+          setError('Phantom wallet not found. Install from phantom.app');
+          window.open('https://phantom.app/', '_blank', 'noopener,noreferrer');
+          return;
+        }
+        try {
+          setConnecting(true);
+          const resp = await provider.connect();
+          setAddress(resp.publicKey.toString());
+        } catch (e) {
+          setError(e?.message || 'Connection rejected');
+        } finally {
+          setConnecting(false);
+        }
+      };
+
+      const disconnect = async () => {
+        try { await window?.solana?.disconnect?.(); } catch {}
+        setAddress(null);
+      };
+
+      useEffect(() => {
+        const p = window?.solana;
+        if (!p) return;
+        const handleAcc = (pk) => setAddress(pk ? pk.toString() : null);
+        p.on?.('accountChanged', handleAcc);
+        p.on?.('disconnect', () => setAddress(null));
+        // Auto-reconnect if trusted
+        p.connect?.({ onlyIfTrusted: true })
+          .then(r => setAddress(r.publicKey.toString()))
+          .catch(() => {});
+        return () => { p.removeListener?.('accountChanged', handleAcc); };
+      }, []);
+
+      return { address, connecting, error, connect, disconnect };
+    };
+
+    const WalletButton = ({ compact = false }) => {
+      const { address, connecting, connect, disconnect, error } = useSolanaWallet();
+      const short = address ? `${address.slice(0, 4)}…${address.slice(-4)}` : null;
+
+      return (
+        <div className="relative">
+          <button
+            onClick={address ? disconnect : connect}
+            disabled={connecting}
+            className={`group inline-flex items-center gap-2 rounded-full border border-rose-glow/40 bg-rose/20 px-4 py-2 text-sm font-medium text-cream backdrop-blur hover:bg-rose/30 hover:border-rose-glow transition ${address ? '' : 'pulse-glow'} disabled:opacity-60`}
+            title={address || 'Connect Solana wallet'}
+          >
+            <WalletIcon size={14} />
+            <span className="font-mono tracking-tight">
+              {connecting ? 'Connecting…' : address ? short : (compact ? 'Connect' : 'Connect Wallet')}
+            </span>
+          </button>
+          {error && (
+            <div className="absolute right-0 mt-2 w-64 rounded-lg border border-rose-glow/30 bg-surface2 p-3 text-xs text-rose-soft shadow-glowSm">
+              {error}
+            </div>
+          )}
+        </div>
+      );
+    };
+
+    // =========================
+    // Header / Navigation
+    // =========================
+    const Header = () => {
+      const [open, setOpen] = useState(false);
+      const [scrolled, setScrolled] = useState(false);
+
+      useEffect(() => {
+        const onScroll = () => setScrolled(window.scrollY > 20);
+        window.addEventListener('scroll', onScroll);
+        return () => window.removeEventListener('scroll', onScroll);
+      }, []);
+
+      return (
+        <header className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${scrolled ? 'bg-ink/80 backdrop-blur-xl border-b border-line' : 'bg-transparent'}`}>
+          <div className="max-w-7xl mx-auto px-5 md:px-8 flex items-center justify-between py-3.5">
+            <a href="#top" className="flex items-center gap-3 group">
+              <Logo size={36} />
+              <span className="font-display font-bold text-xl tracking-tight text-cream">
+                forecasterr
+              </span>
+            </a>
+
+            {/* Desktop nav */}
+            <nav className="hidden lg:flex items-center gap-7 text-sm text-cream/70">
+              <a href="#products" className="hover:text-cream transition">Products</a>
+              <a href="#features" className="hover:text-cream transition">Features</a>
+              <a href="#use-cases" className="hover:text-cream transition">Use cases</a>
+              <a href="#demo" className="hover:text-cream transition">Demo</a>
+              <a href="#docs" className="hover:text-cream transition">Docs</a>
+            </nav>
+
+            <div className="hidden md:flex items-center gap-2">
+              <a href="https://x.com/forecasterrfun" target="_blank" rel="noopener noreferrer"
+                 className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface/60 px-3 py-2 text-xs text-cream/85 hover:border-rose-glow/60 hover:text-cream transition">
+                <XIcon size={12} /> <span className="hidden xl:inline">forecasterrfun</span>
+              </a>
+              <a href="https://github.com/forecasterrfun" target="_blank" rel="noopener noreferrer"
+                 className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface/60 px-3 py-2 text-xs text-cream/85 hover:border-rose-glow/60 hover:text-cream transition">
+                <GitHubIcon size={12} /> <span className="hidden xl:inline">GitHub</span>
+              </a>
+              <a href="https://gmgn.ai" target="_blank" rel="noopener noreferrer"
+                 className="inline-flex items-center gap-1.5 rounded-full border border-rose-glow/40 bg-rose/15 px-3 py-2 text-xs font-medium text-cream hover:bg-rose/25 transition">
+                <CoinIcon size={12} /> Buy Coin
+              </a>
+              <WalletButton compact />
+            </div>
+
+            {/* Mobile hamburger */}
+            <button onClick={() => setOpen(v => !v)} className="md:hidden text-cream p-2" aria-label="menu">
+              {open ? <CloseIcon /> : <MenuIcon />}
+            </button>
+          </div>
+
+          {/* Mobile drawer */}
+          {open && (
+            <div className="md:hidden bg-ink/95 backdrop-blur-xl border-t border-line">
+              <div className="px-5 py-5 flex flex-col gap-4">
+                <nav className="flex flex-col gap-3 text-base text-cream/85">
+                  <a href="#products" onClick={() => setOpen(false)}>Products</a>
+                  <a href="#features" onClick={() => setOpen(false)}>Features</a>
+                  <a href="#use-cases" onClick={() => setOpen(false)}>Use cases</a>
+                  <a href="#demo" onClick={() => setOpen(false)}>Demo</a>
+                  <a href="#docs" onClick={() => setOpen(false)}>Docs</a>
+                </nav>
+                <div className="slash"></div>
+                <div className="flex flex-wrap gap-2">
+                  <a href="https://x.com/forecasterrfun" target="_blank" rel="noopener noreferrer"
+                     className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface/60 px-3 py-2 text-sm text-cream/85">
+                    <XIcon size={14} /> forecasterrfun
+                  </a>
+                  <a href="https://github.com/forecasterrfun" target="_blank" rel="noopener noreferrer"
+                     className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface/60 px-3 py-2 text-sm text-cream/85">
+                    <GitHubIcon size={14} /> GitHub
+                  </a>
+                  <a href="https://gmgn.ai" target="_blank" rel="noopener noreferrer"
+                     className="inline-flex items-center gap-1.5 rounded-full border border-rose-glow/40 bg-rose/15 px-3 py-2 text-sm font-medium text-cream">
+                    <CoinIcon size={14} /> Buy Coin
+                  </a>
+                  <WalletButton />
+                </div>
+              </div>
+            </div>
+          )}
+        </header>
+      );
+    };
+
+    // =========================
+    // Hero
+    // =========================
+    const Hero = () => (
+      <section id="top" className="relative pt-36 md:pt-44 pb-16 md:pb-24 px-5 md:px-8">
+        <div className="max-w-7xl mx-auto">
+          <div className="reveal" style={{animationDelay: '0.05s'}}>
+            <div className="inline-flex items-center gap-2 rounded-full border border-rose-glow/30 bg-rose/10 px-3 py-1 text-xs font-mono tracking-wider text-rose-soft mb-6">
+              <span className="h-1.5 w-1.5 rounded-full bg-rose-glow animate-pulse"></span>
+              v0.1 — PUBLIC TESTNET · ETHEREUM + GNOSIS
+            </div>
+          </div>
+
+          <h1 className="hero-title reveal font-display font-extrabold leading-[0.88] tracking-tight"
+              style={{ fontSize: 'clamp(3.5rem, 12vw, 9rem)', animationDelay: '0.15s' }}>
+            <span className="shimmer glow-text">forecasterr</span>
+          </h1>
+
+          <p className="reveal mt-6 max-w-2xl text-xl md:text-2xl text-cream/80 font-light" style={{animationDelay: '0.3s'}}>
+            Powering Ethereum Infrastructure — an open-source toolset that makes
+            running nodes, solo staking, and DVT as simple as clicking a button.
+          </p>
+
+          <div className="reveal mt-10 flex flex-wrap gap-3" style={{animationDelay: '0.45s'}}>
+            <a href="dashboard.html"
+               className="group inline-flex items-center gap-2 rounded-full bg-rose-glow text-ink px-6 py-3.5 text-sm font-semibold hover:bg-rose-soft transition shadow-glow">
+              Open live dashboard <ArrowIcon />
+            </a>
+            <a href="https://github.com/forecasterrfun" target="_blank" rel="noopener noreferrer"
+               className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/60 px-6 py-3.5 text-sm font-medium text-cream hover:border-rose-glow/60 transition">
+              <GitHubIcon size={14} /> View on GitHub
+            </a>
+          </div>
+
+          {/* stats bar */}
+          <div className="reveal mt-16 grid grid-cols-2 md:grid-cols-4 gap-px bg-line rounded-2xl overflow-hidden border border-line" style={{animationDelay: '0.6s'}}>
+            {[
+              { k: 'Clients supported', v: '11+', sub: 'EL + CL combos' },
+              { k: 'Networks', v: '2', sub: 'Ethereum · Gnosis' },
+              { k: 'DVT protocols', v: '3', sub: 'SSV · Obol · Lido' },
+              { k: 'License', v: 'GPL-3.0', sub: 'Fully open-source' },
+            ].map((s, i) => (
+              <div key={i} className="bg-surface/70 backdrop-blur p-5">
+                <div className="font-display text-3xl md:text-4xl font-bold text-cream">{s.v}</div>
+                <div className="mt-1 text-xs font-mono uppercase tracking-wider text-rose-soft">{s.k}</div>
+                <div className="mt-1 text-xs text-muted">{s.sub}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+    );
+
+    // =========================
+    // Logo marquee strip
+    // =========================
+    const LogoStrip = () => {
+      const items = ['Geth', 'Nethermind', 'Besu', 'Erigon', 'Reth', 'Lighthouse', 'Prysm', 'Teku', 'Nimbus', 'Lodestar', 'SSV', 'Obol', 'Lido CSM'];
+      const doubled = [...items, ...items];
+      return (
+        <section className="relative py-10 border-y border-line bg-surface/30 overflow-hidden">
+          <div className="text-center mb-5 text-xs font-mono uppercase tracking-[0.25em] text-muted">
+            Supports every major client
+          </div>
+          <div className="marquee whitespace-nowrap">
+            {doubled.map((name, i) => (
+              <span key={i} className="inline-flex items-center gap-2 px-8 font-display text-2xl md:text-3xl font-bold text-cream/30 hover:text-rose-soft transition">
+                <span className="h-1.5 w-1.5 rounded-full bg-rose-glow/60"></span>
+                {name}
+              </span>
+            ))}
+          </div>
+        </section>
+      );
+    };
+
+    // =========================
+    // Products grid
+    // =========================
+    const ProductCard = ({ num, name, tagline, desc, accent }) => (
+      <div className="card-hover relative rounded-2xl border border-line bg-surface/50 backdrop-blur p-6 md:p-7 overflow-hidden">
+        <div className="absolute -top-10 -right-10 w-40 h-40 rounded-full opacity-20 blur-3xl" style={{ background: accent }}></div>
+        <div className="flex items-start justify-between mb-6">
+          <Logo size={44} />
+          <span className="font-mono text-xs text-muted">{num}</span>
+        </div>
+        <div className="font-display text-2xl font-bold text-cream">{name}</div>
+        <div className="mt-1 text-sm text-rose-soft font-mono">{tagline}</div>
+        <p className="mt-4 text-sm text-cream/70 leading-relaxed">{desc}</p>
+      </div>
+    );
+
+    const Products = () => (
+      <section id="products" className="relative py-20 md:py-28 px-5 md:px-8">
+        <div className="max-w-7xl mx-auto">
+          <div className="max-w-3xl mb-12">
+            <div className="font-mono text-xs uppercase tracking-[0.25em] text-rose-soft mb-3">— 01 / ECOSYSTEM</div>
+            <h2 className="font-display text-4xl md:text-6xl font-bold text-cream leading-tight">
+              Four tools. <span className="shimmer">One sovereign stack.</span>
+            </h2>
+          </div>
+
+          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-5">
+            <ProductCard
+              num="/01"
+              name="forecasterrLabs"
+              tagline="research & experimentation"
+              desc="Sandbox for bleeding-edge validator tech. Test new clients, rewrite consensus rules, break things safely."
+              accent="#ff4d5a"
+            />
+            <ProductCard
+              num="/02"
+              name="forecasterr Launcher"
+              tagline="one-click node setup"
+              desc="Pick your clients, pick your network, hit launch. Genesis-synced in minutes, not days."
+              accent="#c41e3a"
+            />
+            <ProductCard
+              num="/03"
+              name="forecasterrPlus"
+              tagline="pro-grade monitoring"
+              desc="Grafana dashboards, slashing alerts, uptime SLAs and remote control baked in. For operators running real stake."
+              accent="#ff8a95"
+            />
+            <ProductCard
+              num="/04"
+              name="Fungi"
+              tagline="local RPC gateway"
+              desc="Query the chain without leaking to Infura. A self-hosted JSON-RPC and archive endpoint for devs."
+              accent="#6b0f1a"
+            />
+          </div>
+        </div>
+      </section>
+    );
+
+    // =========================
+    // Features
+    // =========================
+    const features = [
+      { icon: '⚡', title: 'One-click node setup', body: 'Pick clients, pick network, hit launch. No docker-compose wizardry required.' },
+      { icon: '◉', title: 'Solo staking made simple', body: 'Generate keys, import deposits, run a validator — all behind a clean GUI.' },
+      { icon: '⟠', title: 'Ethereum + Gnosis', body: 'Full mainnet, Holesky, Sepolia and Gnosis Chain support out of the box.' },
+      { icon: '⊹', title: 'DVT ready', body: 'First-class integrations for SSV Network, Obol Charon, and Lido CSM.' },
+      { icon: '⌁', title: 'Self-sovereign RPC', body: 'Host your own JSON-RPC for dApps and analytics — no Infura, no Alchemy.' },
+      { icon: '⬢', title: 'Auto-upgrades', body: 'Client updates with rollback-safe deployments and pre-flight checks.' },
+      { icon: '◈', title: 'Remote management', body: 'Control your nodes from anywhere with signed SSH tunneling.' },
+      { icon: '✦', title: 'Open source, GPL-3.0', body: 'Auditable code, no telemetry, community-governed roadmap.' },
+    ];
+
+    const Features = () => (
+      <section id="features" className="relative py-20 md:py-28 px-5 md:px-8 bg-surface/20 border-y border-line">
+        <div className="max-w-7xl mx-auto">
+          <div className="max-w-3xl mb-12">
+            <div className="font-mono text-xs uppercase tracking-[0.25em] text-rose-soft mb-3">— 02 / CAPABILITIES</div>
+            <h2 className="font-display text-4xl md:text-6xl font-bold text-cream leading-tight">
+              Everything a node operator needs.
+            </h2>
+            <p className="mt-5 text-lg text-cream/70 max-w-2xl">
+              Stop stitching together bash scripts and systemd units. forecasterr is the control plane for your entire Ethereum stack.
+            </p>
+          </div>
+
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-px bg-line rounded-2xl overflow-hidden border border-line">
+            {features.map((f, i) => (
+              <div key={i} className="bg-surface/60 backdrop-blur p-6 card-hover">
+                <div className="text-3xl text-rose-glow mb-3">{f.icon}</div>
+                <div className="font-display font-bold text-lg text-cream">{f.title}</div>
+                <p className="mt-2 text-sm text-cream/65 leading-relaxed">{f.body}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+    );
+
+    // =========================
+    // Use cases
+    // =========================
+    const useCases = [
+      {
+        tag: 'SOLO STAKER',
+        title: 'Run a validator from your closet.',
+        body: 'Solana-fast setup, Ethereum-grade security. Earn staking rewards without trusting a pool. forecasterr walks you through key generation, deposit, and 24/7 health monitoring.',
+        bullets: ['32 ETH → validator in ~30 mins', 'Auto slashing protection', 'MEV-Boost configured by default'],
+      },
+      {
+        tag: 'DVT OPERATOR',
+        title: 'Join a distributed validator cluster.',
+        body: 'Coordinate with other operators through SSV or Obol without editing a single YAML file. forecasterr handles key shares, cluster lifecycle, and performance tracking.',
+        bullets: ['SSV Network integration', 'Obol Charon + DKG flow', 'Lido CSM onboarding'],
+      },
+      {
+        tag: 'DEVELOPER',
+        title: 'Your own RPC endpoint. Zero rate limits.',
+        body: 'Deploy Fungi to expose a JSON-RPC and WebSocket endpoint on your LAN. Query archive data, fork mainnet locally, host your dApp backend — all self-sovereign.',
+        bullets: ['Archive node support', 'WebSocket subscriptions', 'Gnosis chain ready'],
+      },
+      {
+        tag: 'DATA SCIENTIST',
+        title: 'Index the chain without the invoice.',
+        body: 'Build datasets directly from your own node. forecasterrLabs ships with Snowflake-style exporters for beacon state, execution receipts, and MEV data.',
+        bullets: ['Beacon state exports', 'Parquet + Clickhouse sinks', 'Cross-chain join helpers'],
+      },
+    ];
+
+    const UseCases = () => {
+      const [active, setActive] = useState(0);
+      return (
+        <section id="use-cases" className="relative py-20 md:py-28 px-5 md:px-8">
+          <div className="max-w-7xl mx-auto">
+            <div className="max-w-3xl mb-10">
+              <div className="font-mono text-xs uppercase tracking-[0.25em] text-rose-soft mb-3">— 03 / WHO IS IT FOR</div>
+              <h2 className="font-display text-4xl md:text-6xl font-bold text-cream leading-tight">
+                Built for the people <span className="shimmer">building the chain.</span>
+              </h2>
+            </div>
+
+            <div className="grid lg:grid-cols-[240px_1fr] gap-6">
+              <div className="flex lg:flex-col gap-2 overflow-x-auto no-scrollbar lg:overflow-visible pb-2 lg:pb-0">
+                {useCases.map((u, i) => (
+                  <button
+                    key={i}
+                    onClick={() => setActive(i)}
+                    className={`shrink-0 text-left rounded-xl border px-4 py-3 transition font-mono text-xs tracking-wider ${
+                      active === i
+                        ? 'bg-rose/20 border-rose-glow text-cream shadow-glowSm'
+                        : 'bg-surface/40 border-line text-cream/60 hover:border-rose-glow/40 hover:text-cream'
+                    }`}
+                  >
+                    <div>{u.tag}</div>
+                  </button>
+                ))}
+              </div>
+
+              <div className="rounded-2xl border border-line bg-surface/50 backdrop-blur p-7 md:p-10 relative overflow-hidden">
+                <div className="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-rose/20 blur-3xl"></div>
+                <div className="relative">
+                  <div className="font-mono text-xs uppercase tracking-[0.25em] text-rose-soft mb-3">
+                    {useCases[active].tag}
+                  </div>
+                  <h3 className="font-display text-2xl md:text-4xl font-bold text-cream leading-tight">
+                    {useCases[active].title}
+                  </h3>
+                  <p className="mt-5 text-cream/75 text-base md:text-lg leading-relaxed max-w-2xl">
+                    {useCases[active].body}
+                  </p>
+                  <ul className="mt-7 space-y-2">
+                    {useCases[active].bullets.map((b, i) => (
+                      <li key={i} className="flex items-center gap-3 text-sm text-cream/85">
+                        <span className="h-1.5 w-1.5 rounded-full bg-rose-glow shadow-glowSm"></span>
+                        {b}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      );
+    };
+
+    // =========================
+    // Demo mode (interactive terminal + fake dashboard)
+    // =========================
+    const DemoMode = () => {
+      const [tab, setTab] = useState('terminal');
+      const [lines, setLines] = useState([]);
+      const [typing, setTyping] = useState(false);
+      const endRef = useRef(null);
+
+      const runCommand = async (cmd) => {
+        setTyping(true);
+        const newLines = [...lines, { kind: 'in', text: cmd }];
+        setLines(newLines);
+
+        // Fake responses
+        const responses = {
+          'forecasterr status': [
+            { kind: 'out', text: '● execution   : nethermind v1.32.0   SYNCED   (block 22,419,003)' },
+            { kind: 'out', text: '● consensus   : lighthouse v7.1.2    SYNCED   (slot 12,842,110)' },
+            { kind: 'out', text: '● validator   : 2 keys active        ATTESTING' },
+            { kind: 'out', text: '● mev-boost   : relay x4 connected   HEALTHY' },
+            { kind: 'ok', text: '✓ node is healthy. uptime: 42d 6h 12m' },
+          ],
+          'forecasterr validators': [
+            { kind: 'out', text: 'idx      pubkey             balance     status       effectiveness' },
+            { kind: 'out', text: '#188214  0x8ac3…91fe        32.041 ETH  active_ok    99.87%' },
+            { kind: 'out', text: '#188215  0x71bd…02aa        32.019 ETH  active_ok    99.92%' },
+          ],
+          'forecasterr dvt init ssv': [
+            { kind: 'out', text: 'initializing SSV operator cluster…' },
+            { kind: 'out', text: '→ fetching operator set (4/4 online)' },
+            { kind: 'out', text: '→ generating key shares (DKG)' },
+            { kind: 'ok', text: '✓ cluster forecasterr-01 ready. fee: 0.8 SSV/epoch' },
+          ],
+          'forecasterr fungi start': [
+            { kind: 'out', text: 'starting local JSON-RPC gateway…' },
+            { kind: 'ok', text: '✓ http://localhost:8545  (mainnet archive)' },
+            { kind: 'ok', text: '✓ ws://localhost:8546    (subscriptions on)' },
+          ],
+          'help': [
+            { kind: 'out', text: 'demo commands:' },
+            { kind: 'out', text: '  forecasterr status' },
+            { kind: 'out', text: '  forecasterr validators' },
+            { kind: 'out', text: '  forecasterr dvt init ssv' },
+            { kind: 'out', text: '  forecasterr fungi start' },
+            { kind: 'out', text: '  clear' },
+          ],
+          'clear': null,
+        };
+
+        await new Promise(r => setTimeout(r, 400));
+        const resp = responses[cmd];
+        if (resp === null) {
+          setLines([]);
+        } else if (resp) {
+          for (const line of resp) {
+            await new Promise(r => setTimeout(r, 120));
+            setLines(prev => [...prev, line]);
+          }
+        } else {
+          setLines(prev => [...prev, { kind: 'err', text: `unknown command: ${cmd}. type "help".` }]);
+        }
+        setTyping(false);
+      };
+
+      useEffect(() => {
+        if (endRef.current) endRef.current.scrollTop = endRef.current.scrollHeight;
+      }, [lines]);
+
+      useEffect(() => {
+        // initial scripted boot
+        (async () => {
+          await new Promise(r => setTimeout(r, 500));
+          await runCommand('forecasterr status');
+        })();
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      }, []);
+
+      const quickCmds = ['forecasterr status', 'forecasterr validators', 'forecasterr dvt init ssv', 'forecasterr fungi start', 'help', 'clear'];
+
+      return (
+        <section id="demo" className="relative py-20 md:py-28 px-5 md:px-8 bg-surface/20 border-y border-line">
+          <div className="max-w-7xl mx-auto">
+            <div className="max-w-3xl mb-10">
+              <div className="font-mono text-xs uppercase tracking-[0.25em] text-rose-soft mb-3">— 04 / DEMO MODE</div>
+              <h2 className="font-display text-4xl md:text-6xl font-bold text-cream leading-tight">
+                Try it <span className="shimmer">without installing.</span>
+              </h2>
+              <p className="mt-5 text-cream/70 text-lg">
+                A sandbox of the CLI and dashboard against simulated data. No wallet connection, no real keys — just the shape of the real thing.
+              </p>
+              <a href="dashboard.html" className="mt-5 inline-flex items-center gap-2 rounded-full border border-rose-glow/50 bg-rose/15 px-5 py-2.5 text-sm font-medium text-cream hover:bg-rose/30 transition">
+                Open full operator dashboard <ArrowIcon />
+              </a>
+            </div>
+
+            {/* Tabs */}
+            <div className="flex gap-1 mb-4">
+              {[
+                { id: 'terminal', label: '> terminal' },
+                { id: 'dashboard', label: '◎ dashboard' },
+              ].map(t => (
+                <button
+                  key={t.id}
+                  onClick={() => setTab(t.id)}
+                  className={`font-mono text-xs px-4 py-2 rounded-t-lg border border-b-0 transition ${
+                    tab === t.id
+                      ? 'bg-ink border-rose-glow/60 text-cream'
+                      : 'bg-surface/40 border-line text-cream/60 hover:text-cream'
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+
+            {tab === 'terminal' && (
+              <div className="terminal rounded-xl border border-rose-glow/30 bg-ink/90 shadow-glow overflow-hidden">
+                <div className="flex items-center gap-2 px-4 py-2.5 border-b border-line bg-surface/70">
+                  <span className="h-3 w-3 rounded-full bg-rose-glow/50"></span>
+                  <span className="h-3 w-3 rounded-full bg-rose/60"></span>
+                  <span className="h-3 w-3 rounded-full bg-rose-deep"></span>
+                  <span className="ml-3 text-xs font-mono text-muted">forecasterr@mainnet ~ demo.sh</span>
+                </div>
+                <div ref={endRef} className="h-80 md:h-96 overflow-y-auto no-scrollbar p-4 md:p-6 font-mono text-[13px] leading-relaxed">
+                  {lines.map((l, i) => (
+                    <div key={i} className={
+                      l.kind === 'in' ? 'text-cream' :
+                      l.kind === 'ok' ? 'text-rose-soft' :
+                      l.kind === 'err' ? 'text-rose' :
+                      'text-cream/70'
+                    }>
+                      {l.kind === 'in' && <span className="text-rose-glow">$ </span>}
+                      {l.text}
+                    </div>
+                  ))}
+                  {typing && <div className="text-cream/60 caret"></div>}
+                </div>
+                <div className="border-t border-line bg-surface/50 p-3 flex flex-wrap gap-2">
+                  {quickCmds.map(c => (
+                    <button
+                      key={c}
+                      disabled={typing}
+                      onClick={() => runCommand(c)}
+                      className="font-mono text-xs px-3 py-1.5 rounded-full border border-line bg-ink/60 text-cream/80 hover:border-rose-glow/60 hover:text-cream transition disabled:opacity-50"
+                    >
+                      $ {c}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {tab === 'dashboard' && <FakeDashboard />}
+          </div>
+        </section>
+      );
+    };
+
+    const FakeDashboard = () => {
+      const bars = useMemo(() => Array.from({ length: 28 }, () => 30 + Math.random() * 70), []);
+      return (
+        <div className="rounded-xl border border-rose-glow/30 bg-ink/90 shadow-glow overflow-hidden">
+          <div className="flex items-center gap-2 px-4 py-2.5 border-b border-line bg-surface/70">
+            <span className="h-3 w-3 rounded-full bg-rose-glow/50"></span>
+            <span className="h-3 w-3 rounded-full bg-rose/60"></span>
+            <span className="h-3 w-3 rounded-full bg-rose-deep"></span>
+            <span className="ml-3 text-xs font-mono text-muted">forecasterr → dashboard</span>
+          </div>
+          <div className="grid md:grid-cols-3 gap-px bg-line">
+            {[
+              { label: 'Effectiveness', val: '99.87%', sub: 'last 30d' },
+              { label: 'Attestation rate', val: '99.94%', sub: '7d avg' },
+              { label: 'APR', val: '3.42%', sub: 'net of gas' },
+            ].map((s, i) => (
+              <div key={i} className="bg-ink p-5">
+                <div className="text-xs font-mono uppercase tracking-wider text-muted">{s.label}</div>
+                <div className="font-display text-4xl font-bold text-cream mt-1">{s.val}</div>
+                <div className="text-xs text-rose-soft font-mono mt-1">{s.sub}</div>
+              </div>
+            ))}
+          </div>
+          <div className="p-5 md:p-6 border-t border-line">
+            <div className="text-xs font-mono uppercase tracking-wider text-muted mb-4">Validator effectiveness — 28 epochs</div>
+            <div className="flex items-end gap-1.5 h-32">
+              {bars.map((h, i) => (
+                <div key={i} className="flex-1 rounded-t bg-gradient-to-t from-rose-deep to-rose-glow"
+                     style={{ height: `${h}%`, opacity: 0.5 + (h/200) }}></div>
+              ))}
+            </div>
+          </div>
+          <div className="grid md:grid-cols-2 gap-px bg-line border-t border-line">
+            <div className="bg-ink p-5">
+              <div className="text-xs font-mono uppercase tracking-wider text-muted mb-3">Active validators</div>
+              <div className="space-y-2 font-mono text-xs">
+                {[
+                  ['#188214', '32.041 ETH', 'ACTIVE_OK'],
+                  ['#188215', '32.019 ETH', 'ACTIVE_OK'],
+                  ['#188301', '32.088 ETH', 'ACTIVE_OK'],
+                ].map((r, i) => (
+                  <div key={i} className="flex items-center justify-between py-2 border-b border-line/60">
+                    <span className="text-cream/80">{r[0]}</span>
+                    <span className="text-cream">{r[1]}</span>
+                    <span className="text-rose-soft">{r[2]}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="bg-ink p-5">
+              <div className="text-xs font-mono uppercase tracking-wider text-muted mb-3">Live log</div>
+              <div className="space-y-1 font-mono text-xs text-cream/70">
+                <div><span className="text-rose-soft">12:04:22</span> ✓ attested slot 12842110</div>
+                <div><span className="text-rose-soft">12:04:10</span> → proposed block 22419003</div>
+                <div><span className="text-rose-soft">12:03:58</span> ✓ attested slot 12842109</div>
+                <div><span className="text-rose-soft">12:03:46</span> ✓ attested slot 12842108</div>
+                <div><span className="text-rose-soft">12:03:34</span> ⇄ relay updated: ultra-sound</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    // =========================
+    // CTA
+    // =========================
+    const CTA = () => (
+      <section id="docs" className="relative py-20 md:py-28 px-5 md:px-8">
+        <div className="max-w-5xl mx-auto text-center">
+          <div className="reveal">
+            <Logo size={72} />
+          </div>
+          <h2 className="reveal font-display font-extrabold mt-6" style={{fontSize: 'clamp(2.5rem, 7vw, 5rem)', lineHeight: 0.95, animationDelay: '0.15s'}}>
+            <span className="shimmer glow-text">Run your own node.</span>
+            <br />
+            <span className="text-cream">Own your own chain.</span>
+          </h2>
+          <p className="reveal mt-6 text-cream/70 text-lg max-w-2xl mx-auto" style={{animationDelay: '0.3s'}}>
+            forecasterr is free, open-source, and built for operators who refuse to be a tenant on their own infrastructure.
+          </p>
+          <div className="reveal mt-10 flex flex-wrap justify-center gap-3" style={{animationDelay: '0.45s'}}>
+            <a href="https://github.com/forecasterrfun" target="_blank" rel="noopener noreferrer"
+               className="inline-flex items-center gap-2 rounded-full bg-rose-glow text-ink px-6 py-3.5 text-sm font-semibold hover:bg-rose-soft transition shadow-glow">
+              <GitHubIcon size={14} /> Clone the repo <ArrowIcon />
+            </a>
+            <a href="https://gmgn.ai" target="_blank" rel="noopener noreferrer"
+               className="inline-flex items-center gap-2 rounded-full border border-rose-glow/50 bg-rose/15 px-6 py-3.5 text-sm font-medium text-cream hover:bg-rose/30 transition">
+              <CoinIcon size={14} /> Buy $FORECAST
+            </a>
+            <a href="https://x.com/forecasterrfun" target="_blank" rel="noopener noreferrer"
+               className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/60 px-6 py-3.5 text-sm font-medium text-cream hover:border-rose-glow/60 transition">
+              <XIcon size={14} /> Follow updates
+            </a>
+          </div>
+        </div>
+      </section>
+    );
+
+    // =========================
+    // Footer
+    // =========================
+    const Footer = () => (
+      <footer className="relative border-t border-line bg-ink/80 backdrop-blur">
+        <div className="max-w-7xl mx-auto px-5 md:px-8 py-12 grid md:grid-cols-4 gap-8">
+          <div className="md:col-span-2">
+            <div className="flex items-center gap-3">
+              <Logo size={36} />
+              <span className="font-display font-bold text-xl text-cream">forecasterr</span>
+            </div>
+            <p className="mt-4 text-sm text-cream/60 max-w-sm leading-relaxed">
+              Open-source Ethereum & Gnosis infrastructure for solo stakers, DVT operators, developers, and data scientists.
+            </p>
+            <div className="mt-6 flex items-center gap-2">
+              <a href="https://x.com/forecasterrfun" target="_blank" rel="noopener noreferrer" aria-label="X"
+                 className="h-9 w-9 inline-flex items-center justify-center rounded-full border border-line bg-surface/60 text-cream/85 hover:border-rose-glow/60 hover:text-cream transition">
+                <XIcon size={14} />
+              </a>
+              <a href="https://github.com/forecasterrfun" target="_blank" rel="noopener noreferrer" aria-label="GitHub"
+                 className="h-9 w-9 inline-flex items-center justify-center rounded-full border border-line bg-surface/60 text-cream/85 hover:border-rose-glow/60 hover:text-cream transition">
+                <GitHubIcon size={14} />
+              </a>
+            </div>
+          </div>
+
+          <div>
+            <div className="font-mono text-xs uppercase tracking-wider text-muted mb-3">Product</div>
+            <ul className="space-y-2 text-sm text-cream/75">
+              <li><a href="#products" className="hover:text-cream">forecasterrLabs</a></li>
+              <li><a href="#products" className="hover:text-cream">forecasterr Launcher</a></li>
+              <li><a href="#products" className="hover:text-cream">forecasterrPlus</a></li>
+              <li><a href="#products" className="hover:text-cream">Fungi RPC</a></li>
+            </ul>
+          </div>
+
+          <div>
+            <div className="font-mono text-xs uppercase tracking-wider text-muted mb-3">Resources</div>
+            <ul className="space-y-2 text-sm text-cream/75">
+              <li><a href="https://github.com/forecasterrfun" target="_blank" rel="noopener noreferrer" className="hover:text-cream">Documentation</a></li>
+              <li><a href="https://github.com/forecasterrfun" target="_blank" rel="noopener noreferrer" className="hover:text-cream">GitHub</a></li>
+              <li><a href="https://gmgn.ai" target="_blank" rel="noopener noreferrer" className="hover:text-cream">Buy $FORECAST</a></li>
+              <li><a href="https://x.com/forecasterrfun" target="_blank" rel="noopener noreferrer" className="hover:text-cream">Community</a></li>
+            </ul>
+          </div>
+        </div>
+        <div className="border-t border-line">
+          <div className="max-w-7xl mx-auto px-5 md:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted font-mono">
+            <div>© {new Date().getFullYear()} forecasterr · GPL-3.0 · built for the chain</div>
+            <div className="flex items-center gap-2">
+              <span className="h-1.5 w-1.5 rounded-full bg-rose-glow animate-pulse"></span>
+              mainnet · block #22,419,003
+            </div>
+          </div>
+        </div>
+      </footer>
+    );
+
+    // =========================
+    // App
+    // =========================
+    const App = () => (
+      <>
+        <FloatingNodes />
+        <Header />
+        <Hero />
+        <LogoStrip />
+        <Products />
+        <Features />
+        <UseCases />
+        <DemoMode />
+        <CTA />
+        <Footer />
+      </>
+    );
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>

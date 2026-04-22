@@ -1,0 +1,1253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#0d0305" />
+<title>forecasterr — Advanced Node Dashboard</title>
+<link rel="icon" type="image/png" href="favicon.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Manrope:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --ink: #0d0305;
+    --ink-2: #0a0203;
+    --surface: #14070a;
+    --surface-2: #1c0a0f;
+    --surface-3: #240c12;
+    --line: #3a1319;
+    --line-2: #491820;
+    --rose-deep: #6b0f1a;
+    --rose: #c41e3a;
+    --rose-glow: #ff4d5a;
+    --rose-soft: #ff8a95;
+    --cream: #f5e8e1;
+    --muted: #8a5c60;
+    --success: #4ade80;
+    --warning: #fbbf24;
+    --danger: #ff4d5a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: 'Manrope', sans-serif;
+    background: var(--ink);
+    color: var(--cream);
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+    font-size: 14px;
+  }
+  ::selection { background: var(--rose-glow); color: var(--ink); }
+  .font-display { font-family: 'Syne', sans-serif; }
+  .font-mono { font-family: 'JetBrains Mono', monospace; }
+
+  /* ============ Layout ============ */
+  .app { display: grid; grid-template-columns: 240px 1fr; height: 100vh; }
+
+  /* ============ Sidebar ============ */
+  .sidebar {
+    background: var(--ink-2);
+    border-right: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+  .sidebar::-webkit-scrollbar { width: 4px; }
+  .sidebar::-webkit-scrollbar-thumb { background: var(--line-2); }
+
+  .brand {
+    display: flex; align-items: center; gap: 10px;
+    padding: 18px 20px;
+    border-bottom: 1px solid var(--line);
+  }
+  .brand-logo {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #e8232f, #8a0f18);
+    display: grid; place-items: center;
+    box-shadow: 0 0 18px rgba(255, 77, 90, 0.35);
+    flex-shrink: 0;
+  }
+  .brand-logo svg { width: 20px; height: 20px; }
+  .brand-name { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 17px; }
+
+  .nav-section { padding: 16px 0; border-bottom: 1px solid var(--line); }
+  .nav-label {
+    padding: 0 20px 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .nav-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 9px 20px;
+    color: rgba(245, 232, 225, 0.65);
+    cursor: pointer;
+    font-size: 13px;
+    border-left: 2px solid transparent;
+    transition: all 0.15s;
+    position: relative;
+  }
+  .nav-item:hover { background: var(--surface); color: var(--cream); }
+  .nav-item.active {
+    background: linear-gradient(90deg, rgba(196,30,58,0.22), transparent);
+    color: var(--cream);
+    border-left-color: var(--rose-glow);
+  }
+  .nav-item svg { width: 16px; height: 16px; opacity: 0.8; flex-shrink: 0; }
+  .nav-badge {
+    margin-left: auto;
+    background: var(--rose);
+    color: var(--cream);
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 10px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .nav-dot {
+    margin-left: auto;
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--success);
+    box-shadow: 0 0 8px currentColor;
+  }
+
+  .sidebar-footer { margin-top: auto; padding: 14px; border-top: 1px solid var(--line); }
+  .network-pill {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 8px 10px;
+    cursor: pointer;
+    transition: border-color 0.15s;
+  }
+  .network-pill:hover { border-color: var(--rose-glow); }
+  .network-pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--success); box-shadow: 0 0 8px currentColor; }
+  .network-pill .text { font-size: 12px; font-weight: 500; }
+  .network-pill .sub { font-size: 10px; color: var(--muted); font-family: 'JetBrains Mono', monospace; }
+
+  /* ============ Main ============ */
+  .main { display: flex; flex-direction: column; overflow: hidden; background: var(--ink); position: relative; }
+  .main::before {
+    content: '';
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse at 15% 0%, rgba(196, 30, 58, 0.18), transparent 50%),
+      radial-gradient(ellipse at 85% 100%, rgba(107, 15, 26, 0.25), transparent 55%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ============ Topbar ============ */
+  .topbar {
+    display: flex; align-items: center; gap: 14px;
+    padding: 14px 24px;
+    border-bottom: 1px solid var(--line);
+    background: rgba(10, 2, 3, 0.6);
+    backdrop-filter: blur(16px);
+    position: relative;
+    z-index: 10;
+  }
+  .breadcrumb {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .breadcrumb .sep { margin: 0 6px; opacity: 0.5; }
+  .breadcrumb .current { color: var(--cream); }
+
+  .search {
+    margin-left: auto;
+    display: flex; align-items: center; gap: 8px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 7px 12px;
+    width: 300px;
+    transition: border-color 0.15s;
+  }
+  .search:focus-within { border-color: var(--rose-glow); }
+  .search svg { width: 14px; height: 14px; color: var(--muted); }
+  .search input {
+    background: transparent; border: none; outline: none;
+    color: var(--cream); font-family: 'JetBrains Mono', monospace;
+    font-size: 12px; flex: 1;
+  }
+  .search input::placeholder { color: var(--muted); }
+  .search kbd {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    background: var(--ink);
+    border: 1px solid var(--line);
+    padding: 2px 6px;
+    border-radius: 4px;
+    color: var(--muted);
+  }
+
+  .icon-btn {
+    width: 36px; height: 36px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    display: grid; place-items: center;
+    color: var(--cream);
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+    position: relative;
+  }
+  .icon-btn:hover { border-color: var(--rose-glow); background: var(--surface-2); }
+  .icon-btn svg { width: 15px; height: 15px; }
+  .icon-btn .badge {
+    position: absolute; top: -4px; right: -4px;
+    min-width: 16px; height: 16px;
+    border-radius: 8px;
+    background: var(--rose-glow);
+    color: var(--ink);
+    font-size: 9px;
+    font-weight: 700;
+    display: grid; place-items: center;
+    padding: 0 4px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .wallet {
+    display: flex; align-items: center; gap: 8px;
+    background: linear-gradient(90deg, rgba(196,30,58,0.18), rgba(255,77,90,0.08));
+    border: 1px solid rgba(255, 77, 90, 0.4);
+    border-radius: 20px;
+    padding: 6px 12px 6px 6px;
+    cursor: pointer;
+  }
+  .wallet .avatar {
+    width: 24px; height: 24px; border-radius: 50%;
+    background: linear-gradient(135deg, #ff4d5a, #6b0f1a);
+  }
+  .wallet .text { font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 500; }
+
+  /* ============ Content area ============ */
+  .content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px;
+    position: relative;
+    z-index: 1;
+  }
+  .content::-webkit-scrollbar { width: 8px; }
+  .content::-webkit-scrollbar-track { background: transparent; }
+  .content::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 4px; }
+
+  .page-head { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 22px; gap: 16px; flex-wrap: wrap; }
+  .page-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 28px; letter-spacing: -0.01em; }
+  .page-sub { color: var(--muted); font-size: 13px; margin-top: 4px; font-family: 'JetBrains Mono', monospace; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--cream);
+    font-family: 'Manrope', sans-serif;
+    font-size: 13px; font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn:hover { border-color: var(--rose-glow); }
+  .btn.primary {
+    background: var(--rose-glow);
+    color: var(--ink);
+    border-color: var(--rose-glow);
+    font-weight: 600;
+    box-shadow: 0 0 18px rgba(255, 77, 90, 0.35);
+  }
+  .btn.primary:hover { background: var(--rose-soft); }
+  .btn svg { width: 14px; height: 14px; }
+
+  /* ============ KPI cards ============ */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .kpi {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 14px 16px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  .kpi:hover { border-color: var(--line-2); }
+  .kpi-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .kpi-value { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 26px; margin-top: 6px; letter-spacing: -0.02em; }
+  .kpi-change { font-size: 11px; margin-top: 2px; font-family: 'JetBrains Mono', monospace; }
+  .kpi-change.up { color: var(--success); }
+  .kpi-change.down { color: var(--danger); }
+  .kpi-change.neutral { color: var(--muted); }
+  .kpi-spark { position: absolute; bottom: 8px; right: 8px; width: 56px; height: 22px; opacity: 0.7; }
+
+  /* ============ Row layouts ============ */
+  .row-2-1 { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 20px; }
+  .row-1-1 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+  .row-full { margin-bottom: 20px; }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .panel-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--line);
+  }
+  .panel-title { font-family: 'Syne', sans-serif; font-weight: 600; font-size: 14px; letter-spacing: 0.01em; }
+  .panel-sub { font-size: 11px; color: var(--muted); margin-left: 8px; font-family: 'JetBrains Mono', monospace; }
+  .panel-body { padding: 18px; }
+  .panel-body.flush { padding: 0; }
+
+  .tabs-mini { display: flex; gap: 4px; }
+  .tab-mini {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    padding: 4px 9px;
+    border-radius: 5px;
+    color: var(--muted);
+    cursor: pointer;
+    border: 1px solid transparent;
+  }
+  .tab-mini:hover { color: var(--cream); }
+  .tab-mini.active {
+    background: var(--surface-3);
+    color: var(--cream);
+    border-color: var(--line-2);
+  }
+
+  /* ============ Chart box ============ */
+  .chart-wrap { height: 260px; padding: 8px 4px 0; }
+
+  /* ============ Alerts ============ */
+  .alert-feed { max-height: 280px; overflow-y: auto; }
+  .alert-feed::-webkit-scrollbar { width: 4px; }
+  .alert-feed::-webkit-scrollbar-thumb { background: var(--line-2); }
+  .alert {
+    display: flex; gap: 10px;
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--line);
+    font-size: 12.5px;
+  }
+  .alert:last-child { border-bottom: none; }
+  .alert-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    margin-top: 5px;
+    flex-shrink: 0;
+    box-shadow: 0 0 10px currentColor;
+  }
+  .alert-dot.ok { background: var(--success); color: var(--success); }
+  .alert-dot.warn { background: var(--warning); color: var(--warning); }
+  .alert-dot.crit { background: var(--danger); color: var(--danger); }
+  .alert-dot.info { background: var(--rose-soft); color: var(--rose-soft); }
+  .alert-content { flex: 1; }
+  .alert-title { color: var(--cream); }
+  .alert-time { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+  /* ============ Node cards ============ */
+  .node-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .node-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+  }
+  .node-card:hover { border-color: var(--rose-glow); transform: translateY(-2px); }
+  .node-card-head { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 14px; }
+  .node-name { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 14px; }
+  .node-loc { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--muted); margin-top: 2px; }
+  .status-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    padding: 3px 7px;
+    border-radius: 10px;
+    background: rgba(74, 222, 128, 0.12);
+    color: var(--success);
+    border: 1px solid rgba(74, 222, 128, 0.25);
+    letter-spacing: 0.08em;
+  }
+  .status-pill .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--success); box-shadow: 0 0 6px currentColor; }
+  .status-pill.warn { background: rgba(251, 191, 36, 0.12); color: var(--warning); border-color: rgba(251, 191, 36, 0.25); }
+  .status-pill.warn .dot { background: var(--warning); }
+
+  .client-row { display: flex; gap: 6px; margin-bottom: 12px; }
+  .client-chip {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 5px;
+    background: var(--ink);
+    border: 1px solid var(--line);
+    color: var(--rose-soft);
+  }
+
+  .metric-row {
+    display: flex; justify-content: space-between; align-items: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    margin-bottom: 8px;
+  }
+  .metric-label { color: var(--muted); }
+  .metric-val { color: var(--cream); }
+
+  .meter {
+    height: 4px;
+    background: var(--ink);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-bottom: 10px;
+  }
+  .meter-fill { height: 100%; background: linear-gradient(90deg, var(--rose-deep), var(--rose-glow)); border-radius: 2px; }
+
+  /* ============ MEV + DVT ============ */
+  .relay-list { padding: 0 18px 18px; }
+  .relay {
+    display: grid; grid-template-columns: 1fr auto auto;
+    gap: 12px;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 12px;
+  }
+  .relay:last-child { border-bottom: none; }
+  .relay-name { font-family: 'JetBrains Mono', monospace; }
+  .relay-bar {
+    width: 140px; height: 6px; background: var(--ink); border-radius: 3px; overflow: hidden;
+  }
+  .relay-fill { height: 100%; background: linear-gradient(90deg, var(--rose), var(--rose-glow)); }
+  .relay-val { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--rose-soft); min-width: 60px; text-align: right; }
+
+  .dvt-cluster { padding: 14px 18px; border-bottom: 1px solid var(--line); }
+  .dvt-cluster:last-child { border-bottom: none; }
+  .dvt-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .dvt-name { font-family: 'Syne', sans-serif; font-weight: 600; font-size: 13px; }
+  .dvt-operators { display: flex; gap: 4px; margin-top: 8px; }
+  .op-dot {
+    width: 24px; height: 24px; border-radius: 50%;
+    background: var(--ink);
+    border: 1px solid var(--line);
+    display: grid; place-items: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--rose-soft);
+  }
+  .op-dot.me { background: var(--rose); color: var(--cream); border-color: var(--rose-glow); box-shadow: 0 0 10px rgba(255,77,90,0.35); }
+  .op-dot.offline { color: var(--muted); opacity: 0.5; }
+
+  /* ============ Proposals table ============ */
+  .table { width: 100%; border-collapse: collapse; }
+  .table th {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    text-align: left;
+    padding: 10px 18px;
+    border-bottom: 1px solid var(--line);
+    font-weight: 500;
+  }
+  .table td {
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--line);
+    font-size: 12.5px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .table tr:last-child td { border-bottom: none; }
+  .table tr:hover { background: var(--surface-2); }
+  .table td.accent { color: var(--rose-soft); }
+  .table td.success { color: var(--success); }
+  .table td.mono { font-family: 'JetBrains Mono', monospace; }
+
+  /* ============ Live indicator ============ */
+  @keyframes pulseRing {
+    0% { transform: scale(0.9); opacity: 1; }
+    80%, 100% { transform: scale(2); opacity: 0; }
+  }
+  @keyframes pulseDot { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+  .live {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; color: var(--rose-soft);
+    letter-spacing: 0.1em;
+  }
+  .live-dot {
+    position: relative; width: 6px; height: 6px; border-radius: 50%;
+    background: var(--rose-glow);
+    animation: pulseDot 2s ease-in-out infinite;
+  }
+  .live-dot::before {
+    content: ''; position: absolute; inset: 0;
+    border-radius: 50%;
+    background: var(--rose-glow);
+    animation: pulseRing 1.8s ease-out infinite;
+  }
+
+  /* ============ Mobile ============ */
+  .hamburger { display: none; }
+  @media (max-width: 1200px) {
+    .kpi-grid { grid-template-columns: repeat(3, 1fr); }
+    .node-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 900px) {
+    .row-2-1, .row-1-1 { grid-template-columns: 1fr; }
+    .search { width: 200px; }
+  }
+  @media (max-width: 720px) {
+    .app { grid-template-columns: 1fr; }
+    .sidebar {
+      position: fixed; inset: 0 auto 0 0; width: 260px; z-index: 100;
+      transform: translateX(-100%); transition: transform 0.25s;
+    }
+    .sidebar.open { transform: translateX(0); box-shadow: 0 0 40px rgba(0,0,0,0.6); }
+    .backdrop {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 99;
+    }
+    .backdrop.open { display: block; }
+    .hamburger { display: grid; }
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .node-grid { grid-template-columns: 1fr; }
+    .search { display: none; }
+    .wallet .text { display: none; }
+    .page-title { font-size: 22px; }
+    .content { padding: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- ============ SIDEBAR ============ -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-logo">
+        <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+          <path d="M22 50 A28 28 0 0 1 78 50 L78 68 L66 68 L66 60 A16 16 0 0 0 34 60 L34 68 L22 68 Z" fill="#f8ece6"/>
+          <circle cx="50" cy="62" r="14" fill="#f8ece6"/>
+          <circle cx="50" cy="62" r="9" fill="#8a0f18"/>
+        </svg>
+      </div>
+      <div class="brand-name">forecasterr</div>
+    </div>
+
+    <nav class="nav-section">
+      <div class="nav-label">Operations</div>
+      <a class="nav-item active" data-tab="overview">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
+        Overview
+      </a>
+      <a class="nav-item" data-tab="nodes">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="4" width="20" height="6" rx="2"/><rect x="2" y="14" width="20" height="6" rx="2"/><line x1="6" y1="7" x2="6.01" y2="7"/><line x1="6" y1="17" x2="6.01" y2="17"/></svg>
+        Nodes
+        <span class="nav-dot"></span>
+      </a>
+      <a class="nav-item" data-tab="validators">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2L3 7v6c0 5 4 9 9 10 5-1 9-5 9-10V7z"/></svg>
+        Validators
+        <span class="nav-badge">128</span>
+      </a>
+      <a class="nav-item" data-tab="dvt">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="18" r="3"/><line x1="9" y1="6" x2="15" y2="6"/><line x1="6" y1="9" x2="6" y2="15"/><line x1="18" y1="9" x2="18" y2="15"/><line x1="9" y1="18" x2="15" y2="18"/></svg>
+        DVT Clusters
+      </a>
+      <a class="nav-item" data-tab="mev">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        MEV Relays
+      </a>
+      <a class="nav-item" data-tab="fungi">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/></svg>
+        Fungi RPC
+      </a>
+    </nav>
+
+    <nav class="nav-section">
+      <div class="nav-label">Observability</div>
+      <a class="nav-item" data-tab="alerts">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        Alerts
+        <span class="nav-badge">3</span>
+      </a>
+      <a class="nav-item" data-tab="logs">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        Logs
+      </a>
+      <a class="nav-item" data-tab="metrics">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        Metrics
+      </a>
+    </nav>
+
+    <nav class="nav-section">
+      <div class="nav-label">Account</div>
+      <a class="nav-item" data-tab="settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        Settings
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="network-pill">
+        <div class="dot"></div>
+        <div>
+          <div class="text">Ethereum Mainnet</div>
+          <div class="sub">block 22,419,003</div>
+        </div>
+        <svg style="margin-left: auto; width: 12px; height: 12px; color: var(--muted);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+      </div>
+    </div>
+  </aside>
+  <div class="backdrop" id="backdrop"></div>
+
+  <!-- ============ MAIN ============ -->
+  <main class="main">
+
+    <!-- TOPBAR -->
+    <div class="topbar">
+      <button class="icon-btn hamburger" id="hamburger" aria-label="menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+      </button>
+      <div class="breadcrumb">
+        Operations <span class="sep">/</span> <span class="current">Overview</span>
+      </div>
+      <div class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" placeholder="Search nodes, validators, slots…" />
+        <kbd>⌘K</kbd>
+      </div>
+      <button class="icon-btn" aria-label="notifications">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span class="badge">3</span>
+      </button>
+      <button class="icon-btn" aria-label="docs">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      </button>
+      <div class="wallet">
+        <div class="avatar"></div>
+        <span class="text">9aZ4…kPq7</span>
+      </div>
+    </div>
+
+    <!-- CONTENT -->
+    <div class="content">
+
+      <div class="page-head">
+        <div>
+          <h1 class="page-title">Operator Overview</h1>
+          <div class="page-sub">Real-time health across your entire stack · <span class="live"><span class="live-dot"></span>LIVE</span></div>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Export
+          </button>
+          <button class="btn primary">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Add Node
+          </button>
+        </div>
+      </div>
+
+      <!-- KPI GRID -->
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="kpi-label"><span class="live-dot" style="width:4px;height:4px;"></span>Active Nodes</div>
+          <div class="kpi-value">4<span style="color:var(--muted); font-size:18px; font-weight:500;">/4</span></div>
+          <div class="kpi-change up">↑ all online</div>
+          <svg class="kpi-spark" viewBox="0 0 60 24" fill="none"><polyline points="0,12 10,14 20,10 30,11 40,8 50,9 60,7" stroke="#ff8a95" stroke-width="1.5"/></svg>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Validators</div>
+          <div class="kpi-value">128</div>
+          <div class="kpi-change up">↑ 2 pending</div>
+          <svg class="kpi-spark" viewBox="0 0 60 24" fill="none"><polyline points="0,20 10,18 20,16 30,14 40,12 50,9 60,6" stroke="#ff8a95" stroke-width="1.5"/></svg>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Total Staked</div>
+          <div class="kpi-value">4,096<span style="color:var(--muted); font-size:14px; margin-left:4px;">ETH</span></div>
+          <div class="kpi-change neutral">≈ $13.8M</div>
+          <svg class="kpi-spark" viewBox="0 0 60 24" fill="none"><polyline points="0,18 10,16 20,14 30,12 40,10 50,9 60,7" stroke="#ff8a95" stroke-width="1.5"/></svg>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">APR</div>
+          <div class="kpi-value">3.42<span style="color:var(--muted); font-size:16px;">%</span></div>
+          <div class="kpi-change down">↓ 0.08 vs 7d</div>
+          <svg class="kpi-spark" viewBox="0 0 60 24" fill="none"><polyline points="0,6 10,8 20,10 30,8 40,9 50,12 60,14" stroke="#ff8a95" stroke-width="1.5"/></svg>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">24h Rewards</div>
+          <div class="kpi-value">0.487<span style="color:var(--muted); font-size:14px; margin-left:4px;">ETH</span></div>
+          <div class="kpi-change up">≈ $1,602</div>
+          <svg class="kpi-spark" viewBox="0 0 60 24" fill="none"><polyline points="0,16 10,14 20,12 30,14 40,10 50,8 60,6" stroke="#ff8a95" stroke-width="1.5"/></svg>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Uptime</div>
+          <div class="kpi-value">99.97<span style="color:var(--muted); font-size:16px;">%</span></div>
+          <div class="kpi-change up">↑ 42d 6h</div>
+          <svg class="kpi-spark" viewBox="0 0 60 24" fill="none"><polyline points="0,8 10,8 20,9 30,8 40,7 50,7 60,7" stroke="#ff8a95" stroke-width="1.5"/></svg>
+        </div>
+      </div>
+
+      <!-- Main chart + Alert feed -->
+      <div class="row-2-1">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <span class="panel-title">Validator Effectiveness</span>
+              <span class="panel-sub">attestations + proposals + sync committee</span>
+            </div>
+            <div class="tabs-mini">
+              <div class="tab-mini" data-range="24h">24h</div>
+              <div class="tab-mini active" data-range="7d">7d</div>
+              <div class="tab-mini" data-range="30d">30d</div>
+              <div class="tab-mini" data-range="all">all</div>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div class="chart-wrap"><canvas id="effChart"></canvas></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-title">Live Alerts</span>
+            <span class="live"><span class="live-dot"></span>LIVE</span>
+          </div>
+          <div class="alert-feed" id="alertFeed">
+            <div class="alert">
+              <div class="alert-dot ok"></div>
+              <div class="alert-content">
+                <div class="alert-title">Block proposed — slot 12842108</div>
+                <div class="alert-time">node-01 · 2s ago · +0.031 ETH MEV</div>
+              </div>
+            </div>
+            <div class="alert">
+              <div class="alert-dot info"></div>
+              <div class="alert-content">
+                <div class="alert-title">Relay updated: ultra-sound.money</div>
+                <div class="alert-time">34s ago · avg bid 0.042 ETH</div>
+              </div>
+            </div>
+            <div class="alert">
+              <div class="alert-dot warn"></div>
+              <div class="alert-content">
+                <div class="alert-title">Peer count low on node-03</div>
+                <div class="alert-time">42s ago · 18 peers (target 50)</div>
+              </div>
+            </div>
+            <div class="alert">
+              <div class="alert-dot ok"></div>
+              <div class="alert-content">
+                <div class="alert-title">DVT DKG completed — SSV cluster 01</div>
+                <div class="alert-time">2m ago · 4/4 operators signed</div>
+              </div>
+            </div>
+            <div class="alert">
+              <div class="alert-dot info"></div>
+              <div class="alert-content">
+                <div class="alert-title">Nethermind v1.32.1 available</div>
+                <div class="alert-time">7m ago · auto-upgrade scheduled 03:00</div>
+              </div>
+            </div>
+            <div class="alert">
+              <div class="alert-dot ok"></div>
+              <div class="alert-content">
+                <div class="alert-title">Attestation rate 99.94% (7d)</div>
+                <div class="alert-time">12m ago · above target</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Node cards -->
+      <div class="panel row-full">
+        <div class="panel-head">
+          <div>
+            <span class="panel-title">Nodes</span>
+            <span class="panel-sub">4 online · 0 syncing · 0 offline</span>
+          </div>
+          <div class="tabs-mini">
+            <div class="tab-mini active">All</div>
+            <div class="tab-mini">Mainnet</div>
+            <div class="tab-mini">Gnosis</div>
+            <div class="tab-mini">Holesky</div>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="node-grid">
+
+            <div class="node-card">
+              <div class="node-card-head">
+                <div>
+                  <div class="node-name">node-01</div>
+                  <div class="node-loc">FRA · home NAS</div>
+                </div>
+                <span class="status-pill"><span class="dot"></span>SYNCED</span>
+              </div>
+              <div class="client-row">
+                <span class="client-chip">nethermind · 1.32</span>
+                <span class="client-chip">lighthouse · 7.1</span>
+              </div>
+              <div class="metric-row"><span class="metric-label">Peers</span><span class="metric-val">64 · 48</span></div>
+              <div class="metric-row"><span class="metric-label">CPU</span><span class="metric-val">34%</span></div>
+              <div class="meter"><div class="meter-fill" style="width:34%"></div></div>
+              <div class="metric-row"><span class="metric-label">RAM</span><span class="metric-val">12.8 / 32 GB</span></div>
+              <div class="meter"><div class="meter-fill" style="width:40%"></div></div>
+              <div class="metric-row"><span class="metric-label">Disk</span><span class="metric-val">1.42 TB</span></div>
+              <div class="meter"><div class="meter-fill" style="width:71%"></div></div>
+            </div>
+
+            <div class="node-card">
+              <div class="node-card-head">
+                <div>
+                  <div class="node-name">node-02</div>
+                  <div class="node-loc">AMS · hetzner ax41</div>
+                </div>
+                <span class="status-pill"><span class="dot"></span>SYNCED</span>
+              </div>
+              <div class="client-row">
+                <span class="client-chip">geth · 1.15</span>
+                <span class="client-chip">prysm · 5.2</span>
+              </div>
+              <div class="metric-row"><span class="metric-label">Peers</span><span class="metric-val">72 · 51</span></div>
+              <div class="metric-row"><span class="metric-label">CPU</span><span class="metric-val">28%</span></div>
+              <div class="meter"><div class="meter-fill" style="width:28%"></div></div>
+              <div class="metric-row"><span class="metric-label">RAM</span><span class="metric-val">14.1 / 32 GB</span></div>
+              <div class="meter"><div class="meter-fill" style="width:44%"></div></div>
+              <div class="metric-row"><span class="metric-label">Disk</span><span class="metric-val">1.38 TB</span></div>
+              <div class="meter"><div class="meter-fill" style="width:69%"></div></div>
+            </div>
+
+            <div class="node-card">
+              <div class="node-card-head">
+                <div>
+                  <div class="node-name">node-03</div>
+                  <div class="node-loc">SGP · contabo vds</div>
+                </div>
+                <span class="status-pill warn"><span class="dot"></span>PEERS LOW</span>
+              </div>
+              <div class="client-row">
+                <span class="client-chip">besu · 24.12</span>
+                <span class="client-chip">teku · 24.10</span>
+              </div>
+              <div class="metric-row"><span class="metric-label">Peers</span><span class="metric-val" style="color:var(--warning)">18 · 14</span></div>
+              <div class="metric-row"><span class="metric-label">CPU</span><span class="metric-val">52%</span></div>
+              <div class="meter"><div class="meter-fill" style="width:52%"></div></div>
+              <div class="metric-row"><span class="metric-label">RAM</span><span class="metric-val">18.2 / 32 GB</span></div>
+              <div class="meter"><div class="meter-fill" style="width:57%"></div></div>
+              <div class="metric-row"><span class="metric-label">Disk</span><span class="metric-val">1.61 TB</span></div>
+              <div class="meter"><div class="meter-fill" style="width:80%"></div></div>
+            </div>
+
+            <div class="node-card">
+              <div class="node-card-head">
+                <div>
+                  <div class="node-name">node-04</div>
+                  <div class="node-loc">NYC · gnosis chain</div>
+                </div>
+                <span class="status-pill"><span class="dot"></span>SYNCED</span>
+              </div>
+              <div class="client-row">
+                <span class="client-chip">erigon · 3.0</span>
+                <span class="client-chip">nimbus · 25.1</span>
+              </div>
+              <div class="metric-row"><span class="metric-label">Peers</span><span class="metric-val">42 · 38</span></div>
+              <div class="metric-row"><span class="metric-label">CPU</span><span class="metric-val">19%</span></div>
+              <div class="meter"><div class="meter-fill" style="width:19%"></div></div>
+              <div class="metric-row"><span class="metric-label">RAM</span><span class="metric-val">8.4 / 16 GB</span></div>
+              <div class="meter"><div class="meter-fill" style="width:52%"></div></div>
+              <div class="metric-row"><span class="metric-label">Disk</span><span class="metric-val">0.72 TB</span></div>
+              <div class="meter"><div class="meter-fill" style="width:36%"></div></div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- MEV + DVT row -->
+      <div class="row-1-1">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <span class="panel-title">MEV Relays</span>
+              <span class="panel-sub">7d bids received</span>
+            </div>
+            <span class="live"><span class="live-dot"></span>4 CONNECTED</span>
+          </div>
+          <div class="relay-list">
+            <div class="relay">
+              <div class="relay-name">ultra-sound.money</div>
+              <div class="relay-bar"><div class="relay-fill" style="width:92%"></div></div>
+              <div class="relay-val">0.042 Ξ</div>
+            </div>
+            <div class="relay">
+              <div class="relay-name">flashbots</div>
+              <div class="relay-bar"><div class="relay-fill" style="width:78%"></div></div>
+              <div class="relay-val">0.036 Ξ</div>
+            </div>
+            <div class="relay">
+              <div class="relay-name">bloxroute / max-profit</div>
+              <div class="relay-bar"><div class="relay-fill" style="width:64%"></div></div>
+              <div class="relay-val">0.029 Ξ</div>
+            </div>
+            <div class="relay">
+              <div class="relay-name">agnostic relay</div>
+              <div class="relay-bar"><div class="relay-fill" style="width:41%"></div></div>
+              <div class="relay-val">0.019 Ξ</div>
+            </div>
+            <div class="relay">
+              <div class="relay-name">titan builder</div>
+              <div class="relay-bar"><div class="relay-fill" style="width:28%"></div></div>
+              <div class="relay-val">0.013 Ξ</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <span class="panel-title">DVT Clusters</span>
+              <span class="panel-sub">2 active · key shares healthy</span>
+            </div>
+            <button class="btn" style="padding:5px 10px; font-size:11px;">+ New cluster</button>
+          </div>
+
+          <div class="dvt-cluster">
+            <div class="dvt-head">
+              <div>
+                <div class="dvt-name">SSV Cluster #01</div>
+                <div style="font-size:11px; color:var(--muted); font-family:'JetBrains Mono',monospace; margin-top:2px;">64 validators · fee 0.8 SSV/epoch</div>
+              </div>
+              <span class="status-pill"><span class="dot"></span>HEALTHY</span>
+            </div>
+            <div class="dvt-operators">
+              <div class="op-dot me">01</div>
+              <div class="op-dot">07</div>
+              <div class="op-dot">19</div>
+              <div class="op-dot">34</div>
+            </div>
+          </div>
+
+          <div class="dvt-cluster">
+            <div class="dvt-head">
+              <div>
+                <div class="dvt-name">Obol Charon · lido-csm-2</div>
+                <div style="font-size:11px; color:var(--muted); font-family:'JetBrains Mono',monospace; margin-top:2px;">32 validators · DKG 2024-08-14</div>
+              </div>
+              <span class="status-pill"><span class="dot"></span>HEALTHY</span>
+            </div>
+            <div class="dvt-operators">
+              <div class="op-dot me">me</div>
+              <div class="op-dot">b2</div>
+              <div class="op-dot">c7</div>
+              <div class="op-dot">d1</div>
+              <div class="op-dot offline">e9</div>
+            </div>
+          </div>
+
+          <div class="dvt-cluster">
+            <div class="dvt-head">
+              <div>
+                <div class="dvt-name">Lido CSM queue</div>
+                <div style="font-size:11px; color:var(--muted); font-family:'JetBrains Mono',monospace; margin-top:2px;">2 keys pending · bond 1.6 ETH</div>
+              </div>
+              <span class="status-pill warn"><span class="dot"></span>PENDING</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Proposals table -->
+      <div class="panel row-full">
+        <div class="panel-head">
+          <div>
+            <span class="panel-title">Recent Proposals</span>
+            <span class="panel-sub">blocks proposed by your validators</span>
+          </div>
+          <div class="tabs-mini">
+            <div class="tab-mini active">Last 24h</div>
+            <div class="tab-mini">7d</div>
+            <div class="tab-mini">All</div>
+          </div>
+        </div>
+        <div class="panel-body flush">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Slot</th>
+                <th>Block</th>
+                <th>Validator</th>
+                <th>MEV revenue</th>
+                <th>Relay</th>
+                <th>Gas used</th>
+                <th>Time</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="accent">12,842,108</td>
+                <td>22,419,003</td>
+                <td>#188214</td>
+                <td class="success">+0.031 Ξ</td>
+                <td>ultra-sound</td>
+                <td>28.9M</td>
+                <td>2s ago</td>
+              </tr>
+              <tr>
+                <td class="accent">12,841,982</td>
+                <td>22,418,876</td>
+                <td>#188215</td>
+                <td class="success">+0.047 Ξ</td>
+                <td>flashbots</td>
+                <td>29.8M</td>
+                <td>26m ago</td>
+              </tr>
+              <tr>
+                <td class="accent">12,841,744</td>
+                <td>22,418,638</td>
+                <td>#188301</td>
+                <td class="success">+0.019 Ξ</td>
+                <td>bloxroute</td>
+                <td>24.1M</td>
+                <td>1h 7m ago</td>
+              </tr>
+              <tr>
+                <td class="accent">12,841,512</td>
+                <td>22,418,407</td>
+                <td>#188214</td>
+                <td class="success">+0.064 Ξ</td>
+                <td>ultra-sound</td>
+                <td>29.9M</td>
+                <td>2h 18m ago</td>
+              </tr>
+              <tr>
+                <td class="accent">12,841,208</td>
+                <td>22,418,104</td>
+                <td>#188402</td>
+                <td class="success">+0.022 Ξ</td>
+                <td>agnostic</td>
+                <td>22.6M</td>
+                <td>3h 44m ago</td>
+              </tr>
+              <tr>
+                <td class="accent">12,840,976</td>
+                <td>22,417,873</td>
+                <td>#188215</td>
+                <td class="success">+0.038 Ξ</td>
+                <td>ultra-sound</td>
+                <td>27.3M</td>
+                <td>4h 52m ago</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<script>
+  // ============ Mobile nav ============
+  const sidebar = document.getElementById('sidebar');
+  const backdrop = document.getElementById('backdrop');
+  const hamburger = document.getElementById('hamburger');
+  hamburger?.addEventListener('click', () => {
+    sidebar.classList.toggle('open');
+    backdrop.classList.toggle('open');
+  });
+  backdrop?.addEventListener('click', () => {
+    sidebar.classList.remove('open');
+    backdrop.classList.remove('open');
+  });
+
+  // ============ Nav active state ============
+  document.querySelectorAll('.nav-item').forEach(item => {
+    item.addEventListener('click', (e) => {
+      e.preventDefault();
+      document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+      item.classList.add('active');
+    });
+  });
+
+  // ============ Tab switches within panels ============
+  document.querySelectorAll('.tabs-mini').forEach(group => {
+    group.addEventListener('click', (e) => {
+      if (!e.target.classList.contains('tab-mini')) return;
+      group.querySelectorAll('.tab-mini').forEach(t => t.classList.remove('active'));
+      e.target.classList.add('active');
+    });
+  });
+
+  // ============ Chart ============
+  function buildEffData(points, baseline) {
+    const data = [];
+    let v = baseline;
+    for (let i = 0; i < points; i++) {
+      v += (Math.random() - 0.5) * 0.3;
+      v = Math.max(98.5, Math.min(100, v));
+      data.push(+v.toFixed(3));
+    }
+    return data;
+  }
+
+  const ctx = document.getElementById('effChart').getContext('2d');
+  const gradient = ctx.createLinearGradient(0, 0, 0, 260);
+  gradient.addColorStop(0, 'rgba(255, 77, 90, 0.35)');
+  gradient.addColorStop(1, 'rgba(255, 77, 90, 0)');
+
+  const labels7d = Array.from({length: 24 * 7}, (_, i) => {
+    const d = new Date();
+    d.setHours(d.getHours() - ((24 * 7) - i));
+    return d.toLocaleString('en', {month: 'short', day: 'numeric', hour: '2-digit'});
+  });
+
+  const chart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: labels7d,
+      datasets: [{
+        label: 'Effectiveness',
+        data: buildEffData(24 * 7, 99.85),
+        borderColor: '#ff4d5a',
+        borderWidth: 2,
+        backgroundColor: gradient,
+        fill: true,
+        tension: 0.35,
+        pointRadius: 0,
+        pointHoverRadius: 5,
+        pointHoverBackgroundColor: '#ff4d5a',
+        pointHoverBorderColor: '#f5e8e1',
+        pointHoverBorderWidth: 2,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#0d0305',
+          borderColor: '#3a1319',
+          borderWidth: 1,
+          titleFont: { family: 'JetBrains Mono', size: 11 },
+          bodyFont: { family: 'JetBrains Mono', size: 12 },
+          titleColor: '#8a5c60',
+          bodyColor: '#f5e8e1',
+          padding: 10,
+          displayColors: false,
+          callbacks: {
+            label: (ctx) => `${ctx.parsed.y.toFixed(2)}%`
+          }
+        }
+      },
+      scales: {
+        x: {
+          grid: { color: 'rgba(58, 19, 25, 0.5)', drawTicks: false },
+          ticks: {
+            color: '#8a5c60',
+            font: { family: 'JetBrains Mono', size: 10 },
+            maxTicksLimit: 8,
+            autoSkip: true,
+          },
+          border: { display: false }
+        },
+        y: {
+          min: 98.5,
+          max: 100,
+          grid: { color: 'rgba(58, 19, 25, 0.5)', drawTicks: false },
+          ticks: {
+            color: '#8a5c60',
+            font: { family: 'JetBrains Mono', size: 10 },
+            callback: v => v.toFixed(1) + '%'
+          },
+          border: { display: false }
+        }
+      }
+    }
+  });
+
+  // Range tab switching
+  document.querySelectorAll('[data-range]').forEach(tab => {
+    tab.addEventListener('click', () => {
+      const range = tab.dataset.range;
+      const pointCount = { '24h': 96, '7d': 168, '30d': 720, 'all': 1440 }[range] || 168;
+      chart.data.labels = Array.from({length: pointCount}, (_, i) => i);
+      chart.data.datasets[0].data = buildEffData(pointCount, 99.85);
+      chart.update();
+    });
+  });
+
+  // ============ Live alert prepend ============
+  const alertFeed = document.getElementById('alertFeed');
+  const alertSamples = [
+    { kind: 'ok', title: 'Attestation successful — slot #{slot}', detail: 'node-0{n} · perfect timing' },
+    { kind: 'info', title: 'Sync committee duty assigned', detail: 'validator #188{n}1{n}' },
+    { kind: 'ok', title: 'Block proposed — slot #{slot}', detail: 'node-0{n} · +0.0{n}{n} ETH MEV' },
+    { kind: 'warn', title: 'Missed attestation on validator #{n}82{n}4', detail: 'recovered after 1 slot' },
+    { kind: 'info', title: 'Peer added to node-0{n}', detail: 'incoming from hetzner/eu' },
+  ];
+  let slot = 12842108;
+  setInterval(() => {
+    const s = alertSamples[Math.floor(Math.random() * alertSamples.length)];
+    const n = Math.floor(Math.random() * 4) + 1;
+    slot++;
+    const div = document.createElement('div');
+    div.className = 'alert';
+    div.style.opacity = '0';
+    div.style.transform = 'translateY(-8px)';
+    div.style.transition = 'all 0.3s';
+    div.innerHTML = `
+      <div class="alert-dot ${s.kind}"></div>
+      <div class="alert-content">
+        <div class="alert-title">${s.title.replace('#{slot}', slot.toLocaleString()).replace('#{n}', n)}</div>
+        <div class="alert-time">${s.detail.replace(/#\{n\}/g, n)} · just now</div>
+      </div>
+    `;
+    alertFeed.insertBefore(div, alertFeed.firstChild);
+    requestAnimationFrame(() => {
+      div.style.opacity = '1';
+      div.style.transform = 'translateY(0)';
+    });
+    // Keep list manageable
+    while (alertFeed.children.length > 8) alertFeed.removeChild(alertFeed.lastChild);
+  }, 4000);
+
+  // ============ Animate KPI counters subtly ============
+  setInterval(() => {
+    const aprEl = document.querySelectorAll('.kpi-value')[3];
+    const base = 3.42;
+    const wobble = (Math.random() - 0.5) * 0.04;
+    if (aprEl) aprEl.innerHTML = (base + wobble).toFixed(2) + '<span style="color:var(--muted); font-size:16px;">%</span>';
+  }, 5000);
+</script>
+
+</body>
+</html>
